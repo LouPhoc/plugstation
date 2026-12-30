@@ -8,7 +8,7 @@
 #include "dgs_utility.h"
 #include "dgs_config.h"
 #include <imgui.h>
-#define SDL_MAIN_NOIMPL
+#define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <jansson.h>
@@ -416,39 +416,23 @@ void DGS::Application::on_frame()
 
 /* */
 
-static int SDLCALL sdlmain(int argc, char *argv[]);
-static SDL_AppResult SDLCALL app_init(void **appstate, int argc, char *argv[]);
-static SDL_AppResult SDLCALL app_iterate(void *appstate);
-static SDL_AppResult SDLCALL app_event(void *appstate, SDL_Event *event);
-static void SDLCALL app_quit(void *appstate, SDL_AppResult result);
-
-int main(int argc, char *argv[])
-{
-    int ret;
-    SDL_InitFlags init = SDL_INIT_VIDEO|SDL_INIT_EVENTS|SDL_INIT_GAMEPAD;
-    SDL_SetMemoryFunctions(&malloc, &calloc, &realloc, &free);
-    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-    if (!SDL_InitSubSystem(init))
-    {
-        ERROR("Failed to initialize subsystems");
-        return 1;
-    }
-    SDL_SetHint(SDL_HINT_MAIN_CALLBACK_RATE, STRINGIFY(DGS_CALLBACK_RATE));
-    ret = SDL_RunApp(argc, argv, &sdlmain, NULL);
-    SDL_QuitSubSystem(init);
-    return ret;
-}
-
-int SDLCALL sdlmain(int argc, char *argv[])
-{
-    return SDL_EnterAppMainCallbacks(
-        argc, argv, &app_init, &app_iterate, &app_event, &app_quit);
-}
-
-SDL_AppResult SDLCALL app_init(void **appstate, int, char *[])
+SDL_AppResult SDLCALL SDL_AppInit(void **appstate, int, char *[])
 {
     DGS::Application *app;
     SEX::Client *client;
+
+    /* */
+
+    SDL_SetMemoryFunctions(&malloc, &calloc, &realloc, &free);
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    SDL_SetHint(SDL_HINT_MAIN_CALLBACK_RATE, STRINGIFY(DGS_CALLBACK_RATE));
+    if (!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS|SDL_INIT_GAMEPAD))
+    {
+        ERROR("Failed to initialize subsystems");
+        return SDL_APP_FAILURE;
+    }
+
+    /* */
 
     app = NEW(DGS::Application);
     *appstate = app;
@@ -490,14 +474,14 @@ SDL_AppResult SDLCALL app_init(void **appstate, int, char *[])
     return SDL_APP_CONTINUE;
 }
 
-static SDL_AppResult SDLCALL app_iterate(void *appstate)
+SDL_AppResult SDLCALL SDL_AppIterate(void *appstate)
 {
     DGS::Application *app = (DGS::Application *)appstate;
     app->on_iterate();
     return SDL_APP_CONTINUE;
 }
 
-static SDL_AppResult SDLCALL app_event(void *appstate, SDL_Event *event)
+SDL_AppResult SDLCALL SDL_AppEvent(void *appstate, SDL_Event *event)
 {
     DGS::Application *app = (DGS::Application *)appstate;
 
@@ -508,14 +492,17 @@ static SDL_AppResult SDLCALL app_event(void *appstate, SDL_Event *event)
     return SDL_APP_CONTINUE;
 }
 
-static void SDLCALL app_quit(void *appstate, SDL_AppResult)
+void SDLCALL SDL_AppQuit(void *appstate, SDL_AppResult)
 {
     DGS::Application *app = (DGS::Application *)appstate;
-    app->client->free_sink(app->sink);
-    app->client->destroy();
-    free(app->intensity);
-    SDL_free(app->all_gamepads);
-    SDL_CloseGamepad(app->gamepad);
-    DGS::destroy_imgui_window(app->window);
-    free(app);
+    if (app)
+    {
+        app->client->free_sink(app->sink);
+        app->client->destroy();
+        free(app->intensity);
+        SDL_free(app->all_gamepads);
+        SDL_CloseGamepad(app->gamepad);
+        DGS::destroy_imgui_window(app->window);
+        free(app);
+    }
 }

@@ -6,6 +6,9 @@
 #include <stdint.h>
 #include <assert.h>
 #include <inttypes.h>
+#ifdef _MSC_VER
+#include <intrin.h>
+#endif
 
 #define ENTER_NAMESPACE(x) namespace x {
 #define LEAVE_NAMESPACE(x) } /* namespace x */
@@ -30,6 +33,14 @@ template <class T, size_t N>
 
 template <class T>
 struct Optional { bool valid; T value; };
+
+#ifdef _MSC_VER
+#define POPCOUNT(x) __popcnt(x)
+#define UNREACHABLE() __assume(false)
+#else
+#define POPCOUNT(x) __builtin_popcount(x)
+#define UNREACHABLE() __builtin_unreachable()
+#endif
 
 /* forward */
 union SDL_Event;

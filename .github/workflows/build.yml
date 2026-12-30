@@ -1,0 +1,90 @@
+name: Build PlugStation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: windows-latest
+            platform: windows
+
+    steps:
+      - name: Check out source and submodules
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake g++ \
+            libcurl4-openssl-dev \
+            libjansson-dev \
+            libsdl3-dev
+
+      - name: Set up vcpkg
+        if: runner.os == 'Windows'
+        uses: lukka/run-vcpkg@v11
+
+      - name: Configure (Linux)
+        if: runner.os == 'Linux'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -S . -B build `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_TOOLCHAIN_FILE="$env:GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static `
+            -DVCPKG_HOST_TRIPLET=x64-windows `
+            -DVCPKG_USE_HOST_TOOLS=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Set package version
+        id: version
+        shell: pwsh
+        run: |
+          $version = git describe --tags --always
+          "value=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Install into staging directory
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          $prefix = Join-Path $PWD "package/PlugStation-$env:VERSION"
+          cmake --install build --config Release --prefix $prefix
+
+      - name: Package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          $version = $env:VERSION
+          $archive = "PlugStation-${{ matrix.platform }}-$version.tar.gz"
+          tar -czf $archive -C package "PlugStation-$version"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlugStation-${{ matrix.platform }}
+          path: PlugStation-${{ matrix.platform }}-*.tar.gz
+          if-no-files-found: error
+          archive: false

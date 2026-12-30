@@ -1,0 +1,16 @@
+{
+  "name": "plugstation",
+  "builtin-baseline": "9533fbaf585901c1614020b8e7e283b510f6ce3d",
+  "dependencies": [
+    {
+      "name": "curl",
+      "features": ["websockets"]
+    },
+    "sdl3",
+    "jansson",
+    {
+      "name": "pkgconf",
+      "host": true
+    }
+  ]
+}

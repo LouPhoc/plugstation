@@ -210,7 +210,7 @@ DGS::Intensity_Control DGS::Intensity_Tracker::process()
     /* */
 
     *p = {};
-    p->max_button_sim = __builtin_popcount(g->n_button_bits) + __builtin_popcount(g->a_button_bits);
+    p->max_button_sim = POPCOUNT(g->n_button_bits) + POPCOUNT(g->a_button_bits);
     p->max_burst_count = g->burst_count;
 
     /* */
@@ -280,7 +280,7 @@ void DGS::Intensity_Tracker::axis_event(const SDL_GamepadAxisEvent *ev)
             g->last_button_pressed_type[0] = 2;
             g->last_button_pressed_time[0] = ev->timestamp;
 
-            sim = __builtin_popcount(g->n_button_bits) + __builtin_popcount(g->a_button_bits);
+            sim = POPCOUNT(g->n_button_bits) + POPCOUNT(g->a_button_bits);
             p->max_button_sim = DGS::max(p->max_button_sim, sim);
         }
         else if (!value && oldvalue)
@@ -387,7 +387,7 @@ void DGS::Intensity_Tracker::button_event(const SDL_GamepadButtonEvent *ev)
     {
         p->button_press_16b += 32768;
 
-        sim = __builtin_popcount(g->n_button_bits) + __builtin_popcount(g->a_button_bits);
+        sim = POPCOUNT(g->n_button_bits) + POPCOUNT(g->a_button_bits);
         p->max_button_sim = DGS::max(p->max_button_sim, sim);
     }
 
@@ -410,5 +410,5 @@ const char *DGS::Intensity_Tracker::name_of_variable(int var)
     case IT_BUTTON_SUSTAIN: return "Button sustain";
     case IT_DIRECTION_SUSTAIN: return "Directional sustain";
     }
-    __builtin_unreachable();
+    UNREACHABLE();
 }

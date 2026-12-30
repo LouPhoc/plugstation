@@ -12,13 +12,18 @@ add_library(curl::curl ALIAS PkgConfig::curl)
 add_library(jansson::jansson ALIAS PkgConfig::jansson)
 
 ###
-add_compile_options(
-  "-nostdinc++"
-  "-fno-rtti"
-  "-fno-exceptions"
-  "-fno-threadsafe-statics")
-add_link_options(
-  "-nostdlib++")
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
+if(NOT MSVC)
+  add_compile_options(
+    "$<$<COMPILE_LANGUAGE:CXX>:-nostdinc++>"
+    "$<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>"
+    "$<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>"
+    "$<$<COMPILE_LANGUAGE:CXX>:-fno-threadsafe-statics>")
+  add_link_options(
+    "$<$<LINK_LANGUAGE:CXX>:-nostdlib++>")
+endif()
 
 ###
 add_library(imgui STATIC)
@@ -35,6 +40,8 @@ target_compile_definitions(imgui PUBLIC
 target_include_directories(imgui PUBLIC
   "3p/imgui"
   "3p/imgui/backends")
+target_link_libraries(imgui PRIVATE
+  SDL3::SDL3)
 
 ###
 add_library(strpool STATIC)
@@ -45,14 +52,16 @@ set_source_files_properties("3p/mattiasgustavsson/strpool.h" PROPERTIES
   LANGUAGE C)
 
 ###
-add_compile_options(
-  "-Wall"
-  "-Wextra")
+if(NOT MSVC)
+  add_compile_options(
+    "-Wall"
+    "-Wextra")
+endif()
 
 configure_file("src/dgs_config.h.in"
   "src/dgs_config.h")
 
-add_executable(PlugStation)
+add_executable(PlugStation WIN32)
 target_sources(PlugStation PRIVATE
   "src/dgs_application.cc"
   "src/dgs_gamepad.cc"
@@ -65,10 +74,18 @@ target_sources(PlugStation PRIVATE
   "src/dgs_utility.cc")
 target_include_directories(PlugStation PRIVATE
   "${CMAKE_BINARY_DIR}/src")
-target_compile_options(PlugStation PRIVATE
-  "-include" "${CMAKE_SOURCE_DIR}/src/_auto.h")
+if (MSVC)
+  target_compile_options(PlugStation PRIVATE
+    "/FI${CMAKE_SOURCE_DIR}/src/_auto.h")
+else()
+  target_compile_options(PlugStation PRIVATE
+    "-include" "${CMAKE_SOURCE_DIR}/src/_auto.h")
+endif()
 target_link_libraries(PlugStation PRIVATE
   imgui SDL3::SDL3 curl::curl jansson::jansson strpool)
+if(LINUX)
+  target_link_libraries(PlugStation PRIVATE m)
+endif()
 
 install(TARGETS PlugStation
   DESTINATION "${CMAKE_INSTALL_BINDIR}")
