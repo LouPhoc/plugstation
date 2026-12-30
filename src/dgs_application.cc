@@ -411,6 +411,7 @@ void DGS::Application::on_frame()
            ImGui::Separator();
            ImGui::TextColored(ImColor(0xff, 0xaa, 0x00, 0xff), "About");
            ImGui::Indent();
+           ImGui::Text(PROJECT_DISPLAY_NAME " v" PROJECT_VERSION);
            ImGui::Text("This software is free to use and distribute.");
            ImGui::TextLinkOpenURL("Visit website", "https://github.com/LouPhoc/plugstation");
            ImGui::SameLine(0, 25);

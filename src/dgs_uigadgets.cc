@@ -118,26 +118,53 @@ void DGS::MiniPlot(
     // Sample curve
     ImVec2 prev;
 
-    for (size_t i = 0; i < visible; ++i)
+    if (0)
     {
-        const size_t index = (start + i) % capacity;
-
-        ImVec2 p(
-            pos.x + float(i) * dx,
-            pos.y + size.y - (buffer[index] - low_y) * scale
-        );
-
-        if (i > 0)
+        for (size_t i = 0; i < visible; ++i)
         {
-            draw->AddLine(
-                prev,
-                p,
-                IM_COL32(100, 200, 255, 255),
-                1.5f
-            );
+            const size_t index = (start + i) % capacity;
+
+            ImVec2 p(
+                pos.x + float(i) * dx,
+                pos.y + size.y - (buffer[index] - low_y) * scale
+                );
+
+            if (i > 0)
+            {
+                draw->AddLine(
+                    prev,
+                    p,
+                    IM_COL32(100, 200, 255, 255),
+                    1.5f
+                    );
+            }
+
+            prev = p;
+        }
+    }
+    else
+    {
+        /* NOTE faster, but not thread safe */
+        static ImVector<ImVec2> plot_points;
+        plot_points.resize((int)visible);
+
+        for (size_t i = 0; i < visible; ++i)
+        {
+            const size_t index = (start + i) % capacity;
+            plot_points[static_cast<int>(i)] = ImVec2(
+                pos.x + float(i) * dx,
+                pos.y + size.y - (buffer[index] - low_y) * scale);
         }
 
-        prev = p;
+        if (visible >= 2)
+        {
+            draw->AddPolyline(
+                plot_points.Data,
+                static_cast<int>(visible),
+                IM_COL32(100, 200, 255, 255),
+                ImDrawFlags_None,
+                1.5f);
+        }
     }
 
     draw->PopClipRect();
