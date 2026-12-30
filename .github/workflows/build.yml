@@ -88,3 +88,26 @@ jobs:
           path: PlugStation-${{ matrix.platform }}-*.tar.gz
           if-no-files-found: error
           archive: false
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: PlugStation-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*.tar.gz
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
