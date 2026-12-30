@@ -32,6 +32,7 @@ struct Application
     Intensity_Tracker *intensity;
     float cal_curve;
     float cal_limit;
+    float strength;
     Pattern pattern;
     size_t pattern_hist_index;
     float pattern_hist[100];

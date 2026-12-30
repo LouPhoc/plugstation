@@ -75,7 +75,7 @@ struct Intensity_Tracker
     } history;
 
     void clear();
-    Intensity_Control process();
+    Intensity_Control process(double strength);
     void axis_event(const SDL_GamepadAxisEvent *ev);
     void button_event(const SDL_GamepadButtonEvent *ev);
     static const char *name_of_variable(int var);

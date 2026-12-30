@@ -115,7 +115,7 @@ static void process_end_of_period(DGS::Intensity_Tracker *self, uint64_t /* star
     }
 }
 
-DGS::Intensity_Control DGS::Intensity_Tracker::process()
+DGS::Intensity_Control DGS::Intensity_Tracker::process(double strength)
 {
     Global_Data *g = &this->global;
     Periodic_Data *p = &this->periodic;
@@ -202,10 +202,10 @@ DGS::Intensity_Control DGS::Intensity_Tracker::process()
         result.punch += contribs[i].punch * s->data[i];
         result.stim += contribs[i].stim * s->data[i];
     }
-    result.full = min(1.0, result.full);
-    result.speed = min(1.0, result.speed);
-    result.punch = min(1.0, result.punch);
-    result.stim = min(1.0, result.stim);
+    result.full = min(1.0, strength * result.full);
+    result.speed = min(1.0, strength * result.speed);
+    result.punch = min(1.0, strength * result.punch);
+    result.stim = min(1.0, strength * result.stim);
 
     /* */
 

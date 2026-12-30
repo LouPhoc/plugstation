@@ -107,7 +107,7 @@ void DGS::Application::on_iterate()
         this->intensity_ticks.valid = true;
         this->intensity_ticks.value = ticks;
 
-        this->pattern.control = this->intensity->process();
+        this->pattern.control = this->intensity->process(strength);
         outval = this->pattern.process(delta);
 
         outval = remap0to1(this->cal_curve, outval);
@@ -381,12 +381,20 @@ void DGS::Application::on_frame()
        ImGui::Unindent();
        ImGui::Separator();
 
-       if (ImGui::BeginTable("##tracking", 2, ImGuiTableFlags_BordersInnerV))
+       if (ImGui::BeginTable("##tracking", 3, ImGuiTableFlags_BordersInnerV))
        {
            Intensity_Control ic;
+           float percent;
+
+           ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthStretch, 2);
+           ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 100);
+           ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthStretch, 2);
 
            ImGui::TableNextColumn();
            ImGui::TextColored(ImColor(0xff, 0xaa, 0x00, 0xff), "Tracking");
+
+           ImGui::TableNextColumn();
+           ImGui::TextColored(ImColor(0xff, 0xaa, 0x00, 0xff), "Strength");
 
            ImGui::TableNextColumn();
            ImGui::TextColored(ImColor(0xff, 0xaa, 0x00, 0xff), "Output");
@@ -399,6 +407,21 @@ void DGS::Application::on_frame()
                ic.full, ic.speed, ic.punch, ic.stim,
                "Fullness", "Speed", "Punch", "Stim",
                140.0);
+           ImGui::Unindent();
+
+           ImGui::TableNextColumn();
+           ImGui::Indent();
+           ImGui::Text("Harder");
+           percent = 100 * this->strength;
+           ImGui::VSliderFloat("##strength", {35, 140}, &percent, 10, 200, "");
+           if (ImGui::IsItemActive())
+           {
+               ImGui::BeginTooltip();
+               ImGui::Text("%.0f%%", percent);
+               ImGui::EndTooltip();
+           }
+           this->strength = percent / 100;
+           ImGui::Text("Softer");
            ImGui::Unindent();
 
            ImGui::TableNextColumn();
@@ -485,6 +508,7 @@ SDL_AppResult SDLCALL SDL_AppInit(void **appstate, int, char *[])
     app->intensity_interval = (uint64_t)(0.5 + SDL_GetPerformanceFrequency() / (double)DGS_INTENSITY_RATE);
     app->intensity = NEW(DGS::Intensity_Tracker);
     app->cal_limit = 1.0f;
+    app->strength = 1.0f;
 
     SDL_ShowWindow(app->window);
 
