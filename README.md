@@ -21,7 +21,7 @@ devices through the Intiface engine—without requiring game-specific mods.
 ## Requirements
 
 - A game that can be played with a gamepad
-- The Intiface engine
+- The [Intiface](https://intiface.com/) engine
 - A compatible device supported by the `buttplug.io` ecosystem
 
 ## Usage

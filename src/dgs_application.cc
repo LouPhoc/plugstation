@@ -408,6 +408,17 @@ void DGS::Application::on_frame()
                0.0, 1.0, {});
            ImGui::Unindent();
 
+           ImGui::Separator();
+           ImGui::TextColored(ImColor(0xff, 0xaa, 0x00, 0xff), "About");
+           ImGui::Indent();
+           ImGui::Text("This software is free to use and distribute.");
+           ImGui::TextLinkOpenURL("Visit website", "https://github.com/LouPhoc/plugstation");
+           ImGui::SameLine(0, 25);
+           ImGui::TextLinkOpenURL("Report problem", "https://github.com/LouPhoc/plugstation/issues");
+           ImGui::SameLine(0, 25);
+           ImGui::TextLinkOpenURL("Discuss", "https://github.com/LouPhoc/plugstation/discussions");
+           ImGui::Unindent();
+
            ImGui::EndTable();
        }
    }
