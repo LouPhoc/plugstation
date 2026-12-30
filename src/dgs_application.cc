@@ -455,6 +455,9 @@ SDL_AppResult SDLCALL SDL_AppInit(void **appstate, int, char *[])
     if (!app->window)
         return SDL_APP_FAILURE;
 
+    INFO("Renderer is %s", SDL_GetRendererName(
+             SDL_GetRenderer(app->window)));
+
     SDL_SetWindowIcon(app->window, DGS::GetAppIcon());
 
     client = SEX::new_client();
