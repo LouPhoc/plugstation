@@ -73,6 +73,7 @@ jobs:
           cmake --install build --config Release --prefix $prefix
 
       - name: Package
+        if: runner.os != 'Windows'
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.value }}
@@ -81,11 +82,22 @@ jobs:
           $archive = "PlugStation-${{ matrix.platform }}-$version.tar.gz"
           tar -czf $archive -C package "PlugStation-$version"
 
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          $version = $env:VERSION
+          Compress-Archive `
+            -Path "package/PlugStation-$version" `
+            -DestinationPath "PlugStation-windows-$version.zip"
+
       - name: Upload package
         uses: actions/upload-artifact@v7
         with:
           name: PlugStation-${{ matrix.platform }}
-          path: PlugStation-${{ matrix.platform }}-*.tar.gz
+          path: PlugStation-${{ matrix.platform }}-*
           if-no-files-found: error
           archive: false
 
@@ -103,11 +115,12 @@ jobs:
           pattern: PlugStation-*
           path: dist
           merge-multiple: true
+          skip-decompress: true
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          files: dist/*.tar.gz
+          files: dist/*
           fail_on_unmatched_files: true
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
