@@ -4,7 +4,12 @@
 
 # PlugStation
 
-PlugStation connects gamepad gameplay to `buttplug.io`-compatible vibrating devices through the Intiface engine—without requiring game-specific mods.
+PlugStation connects gamepad gameplay to `buttplug.io`-compatible vibrating
+devices through the Intiface engine—without requiring game-specific mods.
+
+## Screenshot
+
+![PlugStation screenshot](screen.png)
 
 ## How it works
 
