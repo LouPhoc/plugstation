@@ -90,12 +90,17 @@ if(LINUX)
   target_link_libraries(PlugStation PRIVATE m)
 endif()
 
-install(TARGETS PlugStation
-  DESTINATION "${CMAKE_INSTALL_BINDIR}")
-install(FILES
-  "res/icon/PlugStation.svg"
-  "res/icon/PlugStation.png"
-  DESTINATION "${CMAKE_INSTALL_DATADIR}/pixmaps")
-install(FILES
-  "res/desktop/PlugStation.desktop"
-  DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+if(WIN32)
+  install(TARGETS PlugStation
+    RUNTIME DESTINATION ".")
+else()
+  install(TARGETS PlugStation
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+  install(FILES
+    "res/icon/PlugStation.svg"
+    "res/icon/PlugStation.png"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/pixmaps")
+  install(FILES
+    "res/desktop/PlugStation.desktop"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+endif()
