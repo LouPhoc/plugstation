@@ -26,6 +26,18 @@ if(NOT MSVC)
 endif()
 
 ###
+find_package(Git REQUIRED)
+
+add_custom_target(update_git_id
+  COMMAND "${CMAKE_COMMAND}"
+    "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}"
+    "-DSOURCE_DIR=${CMAKE_SOURCE_DIR}"
+    "-DOUTPUT_FILE=${CMAKE_BINARY_DIR}/src/git_id.h"
+    -P "${CMAKE_SOURCE_DIR}/WriteGitId.cmake"
+  BYPRODUCTS "${CMAKE_BINARY_DIR}/src/git_id.h"
+  VERBATIM)
+
+###
 add_library(imgui STATIC)
 target_sources(imgui PRIVATE
   "3p/imgui/imgui.cpp"
@@ -62,6 +74,7 @@ configure_file("src/dgs_config.h.in"
   "src/dgs_config.h")
 
 add_executable(PlugStation WIN32)
+add_dependencies(PlugStation update_git_id)
 target_sources(PlugStation PRIVATE
   "src/dgs_application.cc"
   "src/dgs_gamepad.cc"

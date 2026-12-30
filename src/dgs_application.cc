@@ -7,6 +7,7 @@
 #include "dgs_uigadgets.h"
 #include "dgs_utility.h"
 #include "dgs_config.h"
+#include "git_id.h"
 #include <imgui.h>
 #define SDL_MAIN_USE_CALLBACKS
 #include <SDL3/SDL.h>
@@ -411,7 +412,11 @@ void DGS::Application::on_frame()
            ImGui::Separator();
            ImGui::TextColored(ImColor(0xff, 0xaa, 0x00, 0xff), "About");
            ImGui::Indent();
-           ImGui::Text(PROJECT_DISPLAY_NAME " v" PROJECT_VERSION);
+#ifdef PROJECT_GIT_ID
+           ImGui::Text("%s v%s (%s)", PROJECT_DISPLAY_NAME, PROJECT_VERSION, PROJECT_GIT_ID);
+#else
+           ImGui::Text("%s v%s", PROJECT_DISPLAY_NAME, PROJECT_VERSION);
+#endif
            ImGui::Text("This software is free to use and distribute.");
            ImGui::TextLinkOpenURL("Visit website", "https://github.com/LouPhoc/plugstation");
            ImGui::SameLine(0, 25);
