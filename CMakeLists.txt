@@ -72,6 +72,9 @@ target_sources(PlugStation PRIVATE
   "src/dgs_sex.cc"
   "src/dgs_uigadgets.cc"
   "src/dgs_utility.cc")
+if(WIN32)
+  target_sources(PlugStation PRIVATE "res/win32/PlugStation.rc")
+endif()
 target_include_directories(PlugStation PRIVATE
   "${CMAKE_BINARY_DIR}/src")
 if (MSVC)
