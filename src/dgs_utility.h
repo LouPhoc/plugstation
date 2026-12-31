@@ -13,7 +13,7 @@ const T &max(const T &a, const T &b) { return (a > b) ? a : b; }
 template <class T> inline
 const T &clamp(const T &x, const T &l, const T &h) { return max<T>(l, min<T>(h, x)); }
 template <class T, class U> inline
-const auto lerp(T a, T b, U t) { return a + (b - a) * t; }
+auto lerp(const T &a, const T &b, const U &t) { return a + (b - a) * t; }
 
 double remap0to1(double k, double x);
 

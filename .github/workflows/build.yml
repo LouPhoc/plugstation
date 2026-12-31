@@ -18,6 +18,8 @@ jobs:
             platform: linux
           - os: windows-latest
             platform: windows
+          - os: macos-latest
+            platform: macos
 
     steps:
       - name: Check out source and submodules
@@ -36,7 +38,7 @@ jobs:
             libsdl3-dev
 
       - name: Set up vcpkg
-        if: runner.os == 'Windows'
+        if: runner.os != 'Linux'
         uses: lukka/run-vcpkg@v11
 
       - name: Configure (Linux)
@@ -45,53 +47,124 @@ jobs:
 
       - name: Configure (Windows)
         if: runner.os == 'Windows'
-        shell: pwsh
+        shell: bash
         run: |
-          cmake -S . -B build `
-            -DCMAKE_BUILD_TYPE=Release `
-            -DCMAKE_TOOLCHAIN_FILE="$env:GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" `
-            -DVCPKG_TARGET_TRIPLET=x64-windows-static `
-            -DVCPKG_HOST_TRIPLET=x64-windows `
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static \
+            -DVCPKG_HOST_TRIPLET=x64-windows \
+            -DVCPKG_USE_HOST_TOOLS=ON
+
+      - name: Configure (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=arm64-osx \
+            -DVCPKG_HOST_TRIPLET=arm64-osx \
             -DVCPKG_USE_HOST_TOOLS=ON
 
       - name: Build
+        shell: bash
         run: cmake --build build --config Release --parallel
 
       - name: Set package version
         id: version
-        shell: pwsh
+        shell: bash
         run: |
-          $version = git describe --tags --always
-          "value=$version" >> $env:GITHUB_OUTPUT
+          version="$(git describe --tags --always)"
+          if [[ -z "$version" ]]; then
+            echo "Could not determine package version" >&2
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
 
       - name: Install into staging directory
-        shell: pwsh
+        shell: bash
         env:
           VERSION: ${{ steps.version.outputs.value }}
         run: |
-          $prefix = Join-Path $PWD "package/PlugStation-$env:VERSION"
-          cmake --install build --config Release --prefix $prefix
+          prefix="package/PlugStation-$VERSION"
+          cmake --install build --config Release --prefix "$prefix"
 
-      - name: Package
+      - name: Import macOS signing identity
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          P12_BASE64: ${{ secrets.MACOS_SIGNING_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MACOS_SIGNING_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          KEYCHAIN="$RUNNER_TEMP/plugstation-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          P12_FILE="$RUNNER_TEMP/plugstation-signing.p12"
+
+          echo "$P12_BASE64" | base64 -D > "$P12_FILE"
+          chmod 600 "$P12_FILE"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$P12_FILE" \
+            -k "$KEYCHAIN" \
+            -P "$P12_PASSWORD" \
+            -T /usr/bin/codesign
+
+          security set-key-partition-list \
+            -S apple-tool:,apple: \
+            -s -k "$KEYCHAIN_PASSWORD" \
+            "$KEYCHAIN"
+
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+
+      - name: Sign macOS app
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          SIGNING_SHA1: ${{ vars.MACOS_SIGNING_SHA1 }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          set -euo pipefail
+
+          APP="package/PlugStation-$VERSION/PlugStation.app"
+          test -d "$APP" || {
+            echo "App bundle not found: $APP" >&2
+            exit 1
+          }
+
+          codesign --force --sign "$SIGNING_SHA1" --timestamp=none "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
+      - name: Remove temporary macOS signing identity
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/plugstation-signing.keychain-db"
+          security delete-keychain "$KEYCHAIN" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/plugstation-signing.p12"
+
+      - name: Package (Linux and macOS)
         if: runner.os != 'Windows'
-        shell: pwsh
+        shell: bash
         env:
           VERSION: ${{ steps.version.outputs.value }}
         run: |
-          $version = $env:VERSION
-          $archive = "PlugStation-${{ matrix.platform }}-$version.tar.gz"
-          tar -czf $archive -C package "PlugStation-$version"
+          tar -czf "PlugStation-${{ matrix.platform }}-$VERSION.tar.gz" \
+            -C package "PlugStation-$VERSION"
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
-        shell: pwsh
+        shell: bash
+        working-directory: package
         env:
           VERSION: ${{ steps.version.outputs.value }}
         run: |
-          $version = $env:VERSION
-          Compress-Archive `
-            -Path "package/PlugStation-$version" `
-            -DestinationPath "PlugStation-windows-$version.zip"
+          7z a -tzip "$GITHUB_WORKSPACE/PlugStation-windows-$VERSION.zip" \
+            "PlugStation-$VERSION"
 
       - name: Upload package
         uses: actions/upload-artifact@v7

@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 4.0)
 project(PlugStation VERSION "0.0.1" LANGUAGES C CXX)
 set(PROJECT_DISPLAY_NAME "PlugStation")
+set(PROJECT_IDENTIFIER "com.github.louphoc.plugstation")
 
 include(GNUInstallDirs)
 
@@ -73,7 +74,7 @@ endif()
 configure_file("src/dgs_config.h.in"
   "src/dgs_config.h")
 
-add_executable(PlugStation WIN32)
+add_executable(PlugStation WIN32 MACOSX_BUNDLE)
 add_dependencies(PlugStation update_git_id)
 target_sources(PlugStation PRIVATE
   "src/dgs_application.cc"
@@ -102,10 +103,21 @@ target_link_libraries(PlugStation PRIVATE
 if(LINUX)
   target_link_libraries(PlugStation PRIVATE m)
 endif()
+if(APPLE)
+  target_sources(PlugStation PRIVATE "res/icon/PlugStation.icns")
+  set_source_files_properties("res/icon/PlugStation.icns" PROPERTIES
+    MACOSX_PACKAGE_LOCATION "Resources")
+  set_target_properties(PlugStation PROPERTIES
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/res/macos/Info.plist.in"
+    MACOSX_BUNDLE_BUNDLE_NAME "${PROJECT_DISPLAY_NAME}"
+    MACOSX_BUNDLE_GUI_IDENTIFIER "${PROJECT_IDENTIFIER}"
+    MACOSX_BUNDLE_ICON_FILE PlugStation.icns)
+endif()
 
-if(WIN32)
+if(WIN32 OR APPLE)
   install(TARGETS PlugStation
-    RUNTIME DESTINATION ".")
+    RUNTIME DESTINATION "."
+    BUNDLE DESTINATION ".")
 else()
   install(TARGETS PlugStation
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

@@ -1,0 +1,13 @@
+[req]
+distinguished_name = dn
+x509_extensions = codesign
+prompt = no
+
+[dn]
+CN = PlugStation Project Signing
+
+[codesign]
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature
+extendedKeyUsage = codeSigning
+subjectKeyIdentifier = hash

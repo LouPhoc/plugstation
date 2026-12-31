@@ -1,1 +1,4 @@
 /build/
+*.crt
+*.key
+*.p12
