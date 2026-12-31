@@ -12,6 +12,7 @@ struct Client
 {
     CURLM *multi;
     CURL *easy;
+    const char *server;
     uint32_t connectionid;
     uint32_t connectioncounter;
     int netstatus;
@@ -84,12 +85,13 @@ struct Output
     const char *display_text;
     int32_t value[2];
     Feature *feature;
-    Output_ID make_id(uint32_t connection);
+    Output_ID make_id(const char *server, uint32_t connection);
     int32_t value_from_normalized(double x);
 };
 
 struct Output_ID
 {
+    const char *server;
     uint32_t connection;
     uint32_t device, feature, output;
     const char *device_name, *feature_desc, *output_type; // for persistence

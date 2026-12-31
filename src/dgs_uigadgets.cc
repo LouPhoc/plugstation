@@ -47,7 +47,7 @@ SEX::Output *DGS::SexOutputCombo(
         for (i = 0; i < count; ++i)
         {
             SEX::Output *out = &client->outputs[i];
-            SEX::Output_ID out_id = out->make_id(client->connectionid);
+            SEX::Output_ID out_id = out->make_id(client->server, client->connectionid);
             ImGui::PushID(out);
             if (ImGui::Selectable(out->display_text, out_id.equals(current)))
                 chosen = out;

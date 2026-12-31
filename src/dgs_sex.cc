@@ -179,6 +179,7 @@ bool SEX::Client::connect(const char *server)
     }
 
     this->easy = easy;
+    this->server = DGS::string(server);
     this->netstatus = SEXI::NET_HANDSHAKE;
     this->sistatus = SEXI::SI_NULL;
     this->msgidcounter = 1;
@@ -226,8 +227,9 @@ void SEX::Client::disconnect()
         this->easy = NULL;
     }
 
-    this->netstatus = SEXI::NET_NULL;
+    this->server = NULL;
     this->connectionid = 0;
+    this->netstatus = SEXI::NET_NULL;
 }
 
 bool SEX::Client::net_ok()
@@ -289,7 +291,7 @@ void SEX::Client::set_sink_output(Sink *sink, Output *out)
     Output_ID new_id = {};
 
     if (out)
-        new_id = out->make_id(this->connectionid);
+        new_id = out->make_id(this->server, this->connectionid);
     if (old_id.equals(new_id))
         return;
 
@@ -303,8 +305,12 @@ SEX::Output *SEX::Client::find_output(const Output_ID &id)
     size_t i;
     size_t n = this->num_outputs;
 
-    if (!this->connectionid || this->connectionid != id.connection)
+    if (!this->connectionid ||
+        this->server != id.server ||
+        this->connectionid != id.connection)
+    {
         return NULL;
+    }
 
     for (i = 0; i < n; ++i)
     {
@@ -358,6 +364,8 @@ void SEXI::on_receive_message(Client *client, const char *type, json_t *msg)
     {
         json_t *obj;
         json_int_t maxpingtime;
+
+        TRACE("Receive server info");
 
         if (!(obj = json_object_get(msg, "ProtocolVersionMajor")) ||
             !json_is_integer(obj) || json_integer_value(obj) != DGS_PROTOCOL_MAJOR ||
@@ -415,7 +423,11 @@ void SEXI::on_receive_message(Client *client, const char *type, json_t *msg)
     }
     else if (!strcmp(type, "DeviceList"))
     {
-        json_t *jdevs = json_object_get(msg, "Devices");
+        json_t *jdevs;
+
+        TRACE("Receive device list");
+
+        jdevs = json_object_get(msg, "Devices");
         SEXI::on_receive_devices(client, jdevs);
 
         if (0)
@@ -765,7 +777,8 @@ void SEXI::client_ack_message_id(Client *client, uint32_t ack_id)
     {
         Sink *sink = client->sinks[i];
 
-        if (sink->id.connection != client->connectionid ||
+        if (sink->id.server != client->server ||
+            sink->id.connection != client->connectionid ||
             !(sink->status & VALUE_ACK_WAIT))
         {
             continue;
@@ -951,17 +964,19 @@ bool SEXI::client_websocket_receive(Client *client)
 
 bool SEX::Output_ID::equals(const Output_ID &other)
 {
-    return this->connection == other.connection &&
+    return this->server == other.server &&
+        this->connection == other.connection &&
         this->device == other.device &&
         this->feature == other.feature &&
         this->output == other.output;
 }
 
-SEX::Output_ID SEX::Output::make_id(uint32_t connection)
+SEX::Output_ID SEX::Output::make_id(const char *server, uint32_t connection)
 {
     Output_ID id;
     Feature *feat = this->feature;
     Device *dev = feat->device;
+    id.server = server;
     id.connection = connection;
     id.device = dev->id;
     id.feature = feat->id;
