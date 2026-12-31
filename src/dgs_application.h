@@ -29,6 +29,7 @@ struct Application
     const char *server;
     SEX::Client *client;
     SEX::Sink *sink;
+    SDL_TimerID try_reconnect_timer;
     Intensity_Tracker *intensity;
     float cal_curve;
     float cal_limit;

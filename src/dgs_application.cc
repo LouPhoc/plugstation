@@ -206,7 +206,7 @@ void DGS::Application::on_client_notification(SEX::Notification notification)
     {
         case SEX::NEW_CONNECTION:
         {
-            INFO("New connection");
+            INFO("New connection to %s", this->server);
             break;
         }
 
@@ -222,7 +222,7 @@ void DGS::Application::on_client_notification(SEX::Notification notification)
 
             INFO("Connection failure. Next try in %u seconds.", retry_delay);
 
-            SDL_AddTimer(
+            this->try_reconnect_timer = SDL_AddTimer(
                 retry_delay * 1000,
                 [](void *userdata, SDL_TimerID, uint32_t) -> uint32_t
                 {
@@ -254,6 +254,7 @@ void DGS::Application::on_client_notification(SEX::Notification notification)
 void DGS::Application::on_frame()
 {
     ImGuiIO *io = &ImGui::GetIO();
+    char textbuf[256];
 
     ImGui::SetNextWindowPos(ImVec2{});
     ImGui::SetNextWindowSize(io->DisplaySize);
@@ -340,9 +341,22 @@ void DGS::Application::on_frame()
            ImGui::Text("Status");
            ImGui::SameLine();
            StatusLed("", this->client->net_ok() ? LedStatus::On : LedStatus::Error);
+           ImGui::AlignTextToFramePadding();
            ImGui::Text("Server");
            ImGui::SameLine();
-           ImGui::Text("%s", this->server);
+           strncpy(textbuf, this->server, sizeof(textbuf));
+           textbuf[sizeof(textbuf) - 1] = '\0';
+           if (ImGui::InputText("##", textbuf, sizeof(textbuf)) &&
+               ImGui::IsItemDeactivatedAfterEdit())
+           {
+               if (this->try_reconnect_timer)
+               {
+                   SDL_RemoveTimer(this->try_reconnect_timer);
+                   this->try_reconnect_timer = 0;
+               }
+               this->server = DGS::string(textbuf);
+               this->client->connect(server);
+           }
 
            ImGui::Unindent();
 
