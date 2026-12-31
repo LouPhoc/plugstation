@@ -16,10 +16,21 @@ jobs:
         include:
           - os: ubuntu-latest
             platform: linux
+            arch: x64
+            target_triplet: x64-linux
+            host_triplet: x64-linux
+
           - os: windows-latest
             platform: windows
+            arch: x64
+            target_triplet: x64-windows-static
+            host_triplet: x64-windows
+
           - os: macos-latest
             platform: macos
+            arch: arm64
+            target_triplet: arm64-osx
+            host_triplet: arm64-osx
 
     steps:
       - name: Check out source and submodules
@@ -57,37 +68,14 @@ jobs:
           git clone https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
           "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
 
-      - name: Configure (Linux)
-        if: runner.os == 'Linux'
+      - name: Configure
         shell: bash
         run: |
           cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
-            -DVCPKG_TARGET_TRIPLET=x64-linux \
-            -DVCPKG_HOST_TRIPLET=x64-linux \
-            -DVCPKG_USE_HOST_TOOLS=ON
-
-      - name: Configure (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          cmake -S . -B build \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
-            -DVCPKG_TARGET_TRIPLET=x64-windows-static \
-            -DVCPKG_HOST_TRIPLET=x64-windows \
-            -DVCPKG_USE_HOST_TOOLS=ON
-
-      - name: Configure (macOS)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          cmake -S . -B build \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
-            -DVCPKG_TARGET_TRIPLET=arm64-osx \
-            -DVCPKG_HOST_TRIPLET=arm64-osx \
+            -DVCPKG_TARGET_TRIPLET="${{ matrix.target_triplet }}" \
+            -DVCPKG_HOST_TRIPLET="${{ matrix.host_triplet }}" \
             -DVCPKG_USE_HOST_TOOLS=ON
 
       - name: Build
@@ -109,8 +97,10 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.value }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
         run: |
-          prefix="package/PlugStation-$VERSION"
+          prefix="package/PlugStation-$PLATFORM-$ARCH-$VERSION"
           cmake --install build --config Release --prefix "$prefix"
 
       - name: Import macOS signing identity
@@ -150,15 +140,11 @@ jobs:
         env:
           SIGNING_SHA1: ${{ vars.MACOS_SIGNING_SHA1 }}
           VERSION: ${{ steps.version.outputs.value }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-
-          APP="package/PlugStation-$VERSION/PlugStation.app"
-          test -d "$APP" || {
-            echo "App bundle not found: $APP" >&2
-            exit 1
-          }
-
+          APP="package/PlugStation-$PLATFORM-$ARCH-$VERSION/PlugStation.app"
           codesign --force --sign "$SIGNING_SHA1" --timestamp=none "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
 
@@ -175,9 +161,11 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.value }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
         run: |
-          tar -czf "PlugStation-${{ matrix.platform }}-$VERSION.tar.gz" \
-            -C package "PlugStation-$VERSION"
+          package_dir="PlugStation-$PLATFORM-$ARCH-$VERSION"
+          tar -czf "$package_dir.tar.gz" -C package "$package_dir"
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
@@ -185,15 +173,17 @@ jobs:
         working-directory: package
         env:
           VERSION: ${{ steps.version.outputs.value }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
         run: |
-          7z a -tzip "$GITHUB_WORKSPACE/PlugStation-windows-$VERSION.zip" \
-            "PlugStation-$VERSION"
+          package_dir="PlugStation-$PLATFORM-$ARCH-$VERSION"
+          7z a -tzip "$GITHUB_WORKSPACE/$package_dir.zip" "$package_dir"
 
       - name: Upload package
         uses: actions/upload-artifact@v7
         with:
-          name: PlugStation-${{ matrix.platform }}
-          path: PlugStation-${{ matrix.platform }}-*
+          name: PlugStation-${{ matrix.platform }}-${{ matrix.arch }}
+          path: PlugStation-${{ matrix.platform }}-${{ matrix.arch }}-*
           if-no-files-found: error
           archive: false
 
