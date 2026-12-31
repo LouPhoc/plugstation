@@ -32,18 +32,26 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            cmake g++ \
-            libcurl4-openssl-dev \
-            libjansson-dev \
-            libsdl3-dev
+               cmake make g++ \
+               autoconf autoconf-archive automake libtool libltdl-dev \
+               xorg-dev xutils-dev \
+               libxkbcommon-dev libxkbcommon-x11-dev \
+               libwayland-dev wayland-protocols \
+               libegl-dev \
+               libudev-dev
 
       - name: Set up vcpkg
-        if: runner.os != 'Linux'
         uses: lukka/run-vcpkg@v11
 
       - name: Configure (Linux)
         if: runner.os == 'Linux'
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=x64-linux \
+            -DVCPKG_HOST_TRIPLET=x64-linux \
+            -DVCPKG_USE_HOST_TOOLS=ON
 
       - name: Configure (Windows)
         if: runner.os == 'Windows'
