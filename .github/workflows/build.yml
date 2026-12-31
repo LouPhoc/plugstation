@@ -156,8 +156,67 @@ jobs:
           security delete-keychain "$KEYCHAIN" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/plugstation-signing.p12"
 
-      - name: Package (Linux and macOS)
-        if: runner.os != 'Windows'
+      - name: Create Linux AppDir
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+
+          install_dir="package/PlugStation-$PLATFORM-$ARCH-$VERSION"
+          appdir="$RUNNER_TEMP/PlugStation.AppDir"
+
+          mkdir -p "$appdir/usr"
+          cp -a "$install_dir/." "$appdir/usr/"
+          cp "$appdir/usr/share/applications/PlugStation.desktop" \
+             "$appdir/PlugStation.desktop"
+          ln -s usr/share/icons/hicolor/scalable/apps/PlugStation.svg \
+             "$appdir/PlugStation.svg"
+          ln -s usr/bin/PlugStation "$appdir/AppRun"
+
+          echo "APPDIR=$appdir" >> "$GITHUB_ENV"
+
+      - name: Build Linux AppImage
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+
+          case "$ARCH" in
+            x64)   appimage_arch=x86_64 ;;
+            arm64) appimage_arch=aarch64 ;;
+            *)
+              echo "Unsupported AppImage target architecture: $ARCH" >&2
+              exit 1
+              ;;
+          esac
+
+          tool_arch="$(uname -m)"
+          tool="$RUNNER_TEMP/appimagetool"
+          curl -fL -o "$tool" \
+            "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-$tool_arch.AppImage"
+          chmod +x "$tool"
+
+          repo_owner="${GITHUB_REPOSITORY%/*}"
+          repo_name="${GITHUB_REPOSITORY#*/}"
+
+          output="$GITHUB_WORKSPACE/PlugStation-$PLATFORM-$ARCH-$VERSION.AppImage"
+          update_info="gh-releases-zsync|$repo_owner|$repo_name|latest|PlugStation-$PLATFORM-$ARCH-*.AppImage.zsync"
+          ARCH="$appimage_arch" "$tool" \
+            --no-appstream \
+            --updateinformation "$update_info" \
+            "$APPDIR" "$output"
+          chmod +x "$output"
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.value }}
@@ -179,11 +238,39 @@ jobs:
           package_dir="PlugStation-$PLATFORM-$ARCH-$VERSION"
           7z a -tzip "$GITHUB_WORKSPACE/$package_dir.zip" "$package_dir"
 
-      - name: Upload package
+      - name: Upload AppImage (Linux)
+        if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
         with:
           name: PlugStation-${{ matrix.platform }}-${{ matrix.arch }}
-          path: PlugStation-${{ matrix.platform }}-${{ matrix.arch }}-*
+          path: PlugStation-${{ matrix.platform }}-${{ matrix.arch }}-*.AppImage
+          if-no-files-found: error
+          archive: false
+
+      - name: Upload AppImage update information (Linux)
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlugStation-${{ matrix.platform }}-${{ matrix.arch }}
+          path: PlugStation-${{ matrix.platform }}-${{ matrix.arch }}-*.AppImage.zsync
+          if-no-files-found: error
+          archive: false
+
+      - name: Upload package (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlugStation-${{ matrix.platform }}-${{ matrix.arch }}
+          path: PlugStation-${{ matrix.platform }}-${{ matrix.arch }}-*.zip
+          if-no-files-found: error
+          archive: false
+
+      - name: Upload package (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: PlugStation-${{ matrix.platform }}-${{ matrix.arch }}
+          path: PlugStation-${{ matrix.platform }}-${{ matrix.arch }}-*.tar.gz
           if-no-files-found: error
           archive: false
 
