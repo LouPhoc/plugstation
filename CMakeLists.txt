@@ -121,10 +121,10 @@ if(WIN32 OR APPLE)
 else()
   install(TARGETS PlugStation
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
-  install(FILES
-    "res/icon/PlugStation.svg"
-    "res/icon/PlugStation.png"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/pixmaps")
+  install(FILES "res/icon/PlugStation.svg"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
+  install(FILES "res/icon/PlugStation.png"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps")
   install(FILES
     "res/desktop/PlugStation.desktop"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
