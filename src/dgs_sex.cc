@@ -305,8 +305,7 @@ SEX::Output *SEX::Client::find_output(const Output_ID &id)
     size_t i;
     size_t n = this->num_outputs;
 
-    if (!this->connectionid ||
-        this->server != id.server ||
+    if (!this->server || this->server != id.server ||
         this->connectionid != id.connection)
     {
         return NULL;

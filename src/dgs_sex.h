@@ -95,7 +95,6 @@ struct Output_ID
     uint32_t connection;
     uint32_t device, feature, output;
     const char *device_name, *feature_desc, *output_type; // for persistence
-    bool valid() const { return this->connection != 0; }
     bool equals(const Output_ID &other);
 };
 
