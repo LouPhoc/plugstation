@@ -423,6 +423,7 @@ void SEXI::on_receive_message(Client *client, const char *type, json_t *msg)
     else if (!strcmp(type, "DeviceList"))
     {
         json_t *jdevs;
+        size_t i;
 
         TRACE("Receive device list");
 
@@ -431,6 +432,31 @@ void SEXI::on_receive_message(Client *client, const char *type, json_t *msg)
 
         if (0)
             SEXI::display_devices(client);
+
+        /* */
+
+        for (i = 0; i < client->num_sinks; ++i)
+        {
+            Output_ID *id = &client->sinks[i]->id;
+            if (id->server == client->server &&
+                id->connection == client->connectionid)
+            {
+                SEX::Output *out = client->find_output(*id);
+                if (out && out->type == id->output_type &&
+                    out->feature->description == id->feature_desc &&
+                    out->feature->device->name == id->device_name
+                    ) /* device unchanged */
+                {
+                    /* */
+                }
+                else /* device gone */
+                {
+                    id->connection = 0;
+                }
+            }
+        }
+
+        /* */
 
         if (client->netstatus != NET_FAIL)
         {
