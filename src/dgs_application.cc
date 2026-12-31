@@ -243,6 +243,13 @@ void DGS::Application::on_client_notification(SEX::Notification notification)
 
         case SEX::DEVICE_LIST_CHANGED:
         {
+            SEX::Client *client = this->client;
+            SEX::Sink *sink = this->sink;
+            if (!sink->id.server && client->num_outputs > 0)
+            {
+                TRACE("First intimate device seen, connecting");
+                this->select_output(&client->outputs[0]);
+            }
             this->redisplay();
             break;
         }
