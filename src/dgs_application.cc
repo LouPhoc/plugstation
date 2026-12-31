@@ -124,7 +124,7 @@ void DGS::Application::on_iterate()
     }
 
     if (this->frames &&
-        !(SDL_GetWindowFlags(window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN /* | SDL_WINDOW_OCCLUDED */)))
+        !(SDL_GetWindowFlags(window) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN | SDL_WINDOW_OCCLUDED)))
     {
         this->frames -= 1;
         if (!this->frame_ticks.valid ||
