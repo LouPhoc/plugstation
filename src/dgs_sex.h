@@ -48,6 +48,7 @@ struct Client
     void free_sink(Sink *sink);
     void set_sink_output(Sink *sink, Output *out);
     Output *find_output(const Output_ID &id);
+    Output *find_best_effort_output(const Output_ID &id);
 };
 
 enum Notification : int

@@ -206,6 +206,8 @@ bool SEX::Client::connect(const char *server)
 
 void SEX::Client::disconnect()
 {
+    size_t i;
+
     SEXI::clear_devices(this);
 
     if (this->pingtimer)
@@ -225,6 +227,13 @@ void SEX::Client::disconnect()
         curl_multi_remove_handle(this->multi, this->easy);
         curl_easy_cleanup(this->easy);
         this->easy = NULL;
+    }
+
+    for (i = 0; i < this->num_sinks; ++i)
+    {
+        Sink *sink = this->sinks[i];
+        sink->status = 0;
+        sink->id.connection = 0;
     }
 
     this->server = NULL;
@@ -325,6 +334,40 @@ SEX::Output *SEX::Client::find_output(const Output_ID &id)
     }
 
     return NULL;
+}
+
+SEX::Output *SEX::Client::find_best_effort_output(const Output_ID &id)
+{
+    SEX::Output *out;
+    size_t i;
+
+    {
+        Output_ID id2 = id;
+        id2.server = this->server;
+        id2.connection = this->connectionid;
+        out = find_output(id2);
+    }
+
+    if (out && out->type == id.output_type &&
+        out->feature->description == id.feature_desc &&
+        out->feature->device->name == id.device_name)
+    {
+        return out;
+    }
+
+    out = NULL;
+    for (i = 0; !out && i < this->num_outputs; ++i)
+    {
+        SEX::Output *current = &this->outputs[i];
+        if (current->type == id.output_type &&
+            current->feature->description == id.feature_desc &&
+            current->feature->device->name == id.device_name)
+        {
+            out = current;
+        }
+    }
+
+    return out;
 }
 
 void SEX::Sink::write(float value)
@@ -438,8 +481,11 @@ void SEXI::on_receive_message(Client *client, const char *type, json_t *msg)
         for (i = 0; i < client->num_sinks; ++i)
         {
             Output_ID *id = &client->sinks[i]->id;
-            if (id->server == client->server &&
-                id->connection == client->connectionid)
+
+            if (id->server != client->server)
+                continue;
+
+            if (id->connection == client->connectionid)
             {
                 SEX::Output *out = client->find_output(*id);
                 if (out && out->type == id->output_type &&
@@ -453,6 +499,12 @@ void SEXI::on_receive_message(Client *client, const char *type, json_t *msg)
                 {
                     id->connection = 0;
                 }
+            }
+            else
+            {
+                SEX::Output *out = client->find_best_effort_output(*id);
+                if (out)
+                    *id = out->make_id(client->server, client->connectionid);
             }
         }
 
