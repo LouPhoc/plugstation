@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 4.0)
-project(PlugStation VERSION "0.0.1" LANGUAGES C CXX)
+project(PlugStation VERSION "0.0.2" LANGUAGES C CXX)
 set(PROJECT_DISPLAY_NAME "PlugStation")
 set(PROJECT_IDENTIFIER "com.github.louphoc.plugstation")
 
