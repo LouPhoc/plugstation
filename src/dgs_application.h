@@ -34,6 +34,8 @@ struct Application
     float cal_curve;
     float cal_limit;
     float strength;
+    SDL_TimerID save_calibration_timer;
+    json_t *new_calibration_data;
     Pattern pattern;
     size_t pattern_hist_index;
     float pattern_hist[100];

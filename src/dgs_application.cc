@@ -5,6 +5,7 @@
 #include "dgs_resource.h"
 #include "dgs_sex.h"
 #include "dgs_uigadgets.h"
+#include "dgs_prefs.h"
 #include "dgs_utility.h"
 #include "dgs_config.h"
 #include "git_id.h"
@@ -73,6 +74,9 @@ void DGS::Application::select_default_gamepad()
 void DGS::Application::select_output(SEX::Output *out)
 {
     this->client->set_sink_output(this->sink, out);
+
+    recall_calibration_data(
+        out->feature->device->name, &this->cal_curve, &this->cal_limit);
 
     /* TODO */
 }
@@ -270,6 +274,7 @@ void DGS::Application::on_frame()
    {
        SDL_JoystickID gamepad_id;
        SEX::Output *out;
+       bool save;
 
        if (ImGui::BeginTable("##device-and-network", 3, ImGuiTableFlags_BordersInnerV))
        {
@@ -314,6 +319,7 @@ void DGS::Application::on_frame()
            ImGui::TableNextColumn();
            ImGui::TextColored(ImColor(0xff, 0xaa, 0x00, 0xff), "Calibration");
            ImGui::Indent();
+           ImGui::BeginDisabled(this->client->find_output(this->sink->id) == NULL);
 
            CurvePreview("curve", this->cal_curve, this->cal_limit, ImVec2{50, 50});
 
@@ -323,20 +329,44 @@ void DGS::Application::on_frame()
            {
                ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed);
                ImGui::TableNextColumn();
+
+               save = false;
                ImGui::AlignTextToFramePadding();
                ImGui::Text("Curve");
                ImGui::TableNextColumn();
                ImGui::SetNextItemWidth(-FLT_MIN);
-               ImGui::SliderFloat("##curve", &this->cal_curve, -1.0, +1.0, "%.2f");
+               if (ImGui::SliderFloat("##curve", &this->cal_curve, -1.0, +1.0, ""))
+                   save = true;
+               if (ImGui::IsItemActive() || ImGui::IsItemHovered())
+               {
+                   ImGui::BeginTooltip();
+                   ImGui::Text("%.2f", this->cal_curve);
+                   ImGui::EndTooltip();
+               }
                ImGui::TableNextColumn();
                ImGui::AlignTextToFramePadding();
                ImGui::Text("Limit");
                ImGui::TableNextColumn();
                ImGui::SetNextItemWidth(-FLT_MIN);
-               ImGui::SliderFloat("##limit", &this->cal_limit, 0.5, 1.0, "%.2f");
+               if (ImGui::SliderFloat("##limit", &this->cal_limit, 0.5, 1.0, ""))
+                   save = true;
+               if (ImGui::IsItemActive() || ImGui::IsItemHovered())
+               {
+                   ImGui::BeginTooltip();
+                   ImGui::Text("%.2f", this->cal_limit);
+                   ImGui::EndTooltip();
+               }
+               if (save)
+               {
+                   DGS::update_calibration_data(
+                       &this->new_calibration_data, this->sink->id.device_name, this->cal_curve, this->cal_limit);
+                   DGS::save_calibration_data(
+                       &this->new_calibration_data, &this->save_calibration_timer, 1000);
+               }
                ImGui::EndTable();
            }
 
+           ImGui::EndDisabled();
            ImGui::Unindent();
 
            ImGui::TableNextColumn();
@@ -435,7 +465,7 @@ void DGS::Application::on_frame()
            ImGui::Text("Harder");
            percent = 100 * this->strength;
            ImGui::VSliderFloat("##strength", {35, 140}, &percent, 10, 200, "");
-           if (ImGui::IsItemActive())
+           if (ImGui::IsItemActive() || ImGui::IsItemHovered())
            {
                ImGui::BeginTooltip();
                ImGui::Text("%.0f%%", percent);
@@ -563,6 +593,7 @@ void SDLCALL SDL_AppQuit(void *appstate, SDL_AppResult)
     DGS::Application *app = (DGS::Application *)appstate;
     if (app)
     {
+        json_decref(app->new_calibration_data);
         app->client->free_sink(app->sink);
         app->client->destroy();
         free(app->intensity);

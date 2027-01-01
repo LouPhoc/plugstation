@@ -82,6 +82,7 @@ target_sources(PlugStation PRIVATE
   "src/dgs_imguiwindow.cc"
   "src/dgs_intensity.cc"
   "src/dgs_pattern.cc"
+  "src/dgs_prefs.cc"
   "src/dgs_resource.cc"
   "src/dgs_sex.cc"
   "src/dgs_uigadgets.cc"
