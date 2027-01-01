@@ -226,6 +226,12 @@ void DGS::Application::on_client_notification(SEX::Notification notification)
 
             INFO("Connection failure. Next try in %u seconds.", retry_delay);
 
+            if (this->discovery_timer)
+            {
+                SDL_RemoveTimer(this->discovery_timer);
+                this->discovery_timer = 0;
+            }
+
             this->try_reconnect_timer = SDL_AddTimer(
                 retry_delay * 1000,
                 [](void *userdata, SDL_TimerID, uint32_t) -> uint32_t
@@ -245,15 +251,58 @@ void DGS::Application::on_client_notification(SEX::Notification notification)
             break;
         }
 
+        case SEX::DEVICE_GONE:
+        {
+            SEX::Client *client = this->client;
+            uint32_t discovery_timeout_minutes = 5;
+            INFO("Device gone, discovering for %u minutes until it reappears.", (uint)discovery_timeout_minutes);
+            client->scan(true);
+            if (this->discovery_timer)
+            {
+                SDL_RemoveTimer(this->discovery_timer);
+                this->discovery_timer = 0;
+            }
+            this->discovery_timer = SDL_AddTimer(
+                discovery_timeout_minutes * 60000,
+                [](void *userdata, SDL_TimerID, uint32_t) -> uint32_t
+                {
+                    SDL_RunOnMainThread(
+                        [](void *userdata)
+                        {
+                            DGS::Application *app = (DGS::Application *)userdata;
+                            SEX::Client *client = app->client;
+                            client->scan(false);
+                        },
+                        userdata, true);
+                    return 0;
+                },
+                this);
+            break;
+        }
+
         case SEX::DEVICE_LIST_CHANGED:
         {
             SEX::Client *client = this->client;
             SEX::Sink *sink = this->sink;
+            SEX::Output *out = NULL;
             if (!sink->id.server && client->num_outputs > 0)
             {
                 TRACE("First intimate device seen, connecting");
-                this->select_output(&client->outputs[0]);
+                out = &client->outputs[0];
+                this->select_output(out);
             }
+
+            if (!out)
+                out = client->find_output(this->sink->id);
+
+            if (out && this->discovery_timer)
+            {
+                INFO("Discovery success, stopping scan.");
+                client->scan(false);
+                SDL_RemoveTimer(this->discovery_timer);
+                this->discovery_timer = 0;
+            }
+
             this->redisplay();
             break;
         }
@@ -390,6 +439,11 @@ void DGS::Application::on_frame()
                {
                    SDL_RemoveTimer(this->try_reconnect_timer);
                    this->try_reconnect_timer = 0;
+               }
+               if (this->discovery_timer)
+               {
+                   SDL_RemoveTimer(this->discovery_timer);
+                   this->discovery_timer = 0;
                }
                this->server = DGS::string(textbuf);
                this->client->connect(server);

@@ -508,6 +508,8 @@ void SEXI::on_receive_message(Client *client, const char *type, json_t *msg)
                 else /* device gone */
                 {
                     id->connection = 0;
+                    if (client->notified)
+                        client->notified(DEVICE_GONE, client->calldata);
                 }
             }
             else

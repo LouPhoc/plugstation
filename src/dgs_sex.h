@@ -59,6 +59,7 @@ enum Notification : int
     NEW_CONNECTION,
     OK_CONNECTION,
     FAILED_CONNECTION,
+    DEVICE_GONE,
     DEVICE_LIST_CHANGED,
 };
 
