@@ -457,7 +457,7 @@ void DGS::Application::on_frame()
                "##diamond-plot",
                ic.full, ic.speed, ic.punch, ic.stim,
                "Fullness", "Speed", "Punch", "Stim",
-               140.0);
+               150.0);
            ImGui::Unindent();
 
            ImGui::TableNextColumn();
