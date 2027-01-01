@@ -490,33 +490,41 @@ void SEXI::on_receive_message(Client *client, const char *type, json_t *msg)
 
         for (i = 0; i < client->num_sinks; ++i)
         {
-            Output_ID *id = &client->sinks[i]->id;
+            Sink *sink = client->sinks[i];
+            Output_ID *id = &sink->id;
+            SEX::Output *out;
 
             if (id->server != client->server)
-                continue;
+            {
+                continue; /* not for this server */
+            }
+
+            out = client->find_output(*id);
+            if (out && out->type == id->output_type &&
+                out->feature->description == id->feature_desc &&
+                out->feature->device->name == id->device_name )
+            {
+                continue; /* device unchanged */
+            }
 
             if (id->connection == client->connectionid)
             {
-                SEX::Output *out = client->find_output(*id);
-                if (out && out->type == id->output_type &&
-                    out->feature->description == id->feature_desc &&
-                    out->feature->device->name == id->device_name
-                    ) /* device unchanged */
-                {
-                    /* */
-                }
-                else /* device gone */
-                {
-                    id->connection = 0;
-                    if (client->notified)
-                        client->notified(DEVICE_GONE, client->calldata);
-                }
+                /* device gone */
+                id->connection = 0; /* NOTE if our output is missing from
+                    the new device list, it ceases to map to this index
+                    in the scope of this connection */
+                if (client->notified)
+                    client->notified(DEVICE_GONE, client->calldata);
             }
             else
             {
-                SEX::Output *out = client->find_best_effort_output(*id);
+                out = client->find_best_effort_output(*id);
                 if (out)
+                {
                     *id = out->make_id(client->server, client->connectionid);
+                    sink->value = 0;
+                    sink->status = 0;
+                }
             }
         }
 
