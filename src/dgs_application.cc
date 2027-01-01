@@ -33,19 +33,10 @@ void DGS::Application::select_gamepad(SDL_JoystickID id)
     if (this->gamepad && SDL_GetGamepadID(this->gamepad) == id)
         return;
 
-    if (this->gamepad)
-    {
-        SDL_CloseGamepad(this->gamepad);
-        this->gamepad = NULL;
-    }
-    if (this->gamepad_id.valid)
-    {
-        this->gamepad_id = {};
-    }
-
+    if (this->gamepad) SDL_CloseGamepad(this->gamepad);
     this->gamepad = SDL_OpenGamepad(id);
-    if (this->gamepad)
-        this->gamepad_id = DGS::gamepad_id(this->gamepad);
+    this->gamepad_id = DGS::gamepad_id(this->gamepad);
+    this->gamepad_ever_opened = true;
 
     this->intensity->clear();
     this->pattern = {};
@@ -154,7 +145,11 @@ void DGS::Application::on_event(SDL_Event *event)
         case SDL_EVENT_GAMEPAD_ADDED:
         {
             update_gamepad_list();
-            if (!this->gamepad && this->gamepad_id.valid)
+            if (!this->gamepad_ever_opened && this->num_gamepads != 0)
+            {
+                this->select_default_gamepad();
+            }
+            else if (!this->gamepad && this->gamepad_id.valid)
             {
                 this->gamepad = DGS::open_gamepad(
                     &this->gamepad_id, this->all_gamepads, this->num_gamepads);

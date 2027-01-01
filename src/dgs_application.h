@@ -19,6 +19,7 @@ struct Application
     SDL_Window *window;
     SDL_Gamepad *gamepad;
     DGS::Gamepad_ID gamepad_id;
+    bool gamepad_ever_opened;
     SDL_JoystickID *all_gamepads;
     int num_gamepads;
     uint frames;
