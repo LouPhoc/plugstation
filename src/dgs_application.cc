@@ -91,7 +91,7 @@ void DGS::Application::update_gamepad_list()
     this->all_gamepads = gamepads;
     this->num_gamepads = num_gamepads;
     this->redisplay();
- }
+}
 
 void DGS::Application::on_iterate()
 {

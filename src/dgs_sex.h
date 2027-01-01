@@ -18,6 +18,8 @@ struct Client
     int netstatus;
     int sistatus;
     uint32_t msgidcounter;
+    Optional<bool> scan_activate;
+    uint32_t scan_ack_wait_id;
     char *accum;
     size_t acccap;
     size_t accsize;
@@ -44,6 +46,7 @@ struct Client
     bool connect(const char *server);
     void disconnect();
     bool net_ok();
+    void scan(bool activate);
     Sink *new_sink();
     void free_sink(Sink *sink);
     void set_sink_output(Sink *sink, Output *out);

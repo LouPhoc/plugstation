@@ -37,6 +37,7 @@ void on_receive_devices(Client *client, json_t *jdevs);
 void on_receive_bundle(Client *client, json_t *bundle);
 
 void client_send_values(Client *client);
+void client_send_scan_request(Client *client);
 void client_ack_message_id(Client *client, uint32_t ack_id);
 void client_connection_fail(Client *client);
 
@@ -122,6 +123,7 @@ bool SEX::Client::perform()
     if (this->netstatus == SEXI::NET_OK && this->sistatus != SEXI::SI_NULL)
     {
         SEXI::client_send_values(this);
+        SEXI::client_send_scan_request(this);
 
         while (SEXI::client_websocket_receive(this))
         {
@@ -239,11 +241,19 @@ void SEX::Client::disconnect()
     this->server = NULL;
     this->connectionid = 0;
     this->netstatus = SEXI::NET_NULL;
+    this->scan_activate.valid = false;
+    this->scan_ack_wait_id = 0;
 }
 
 bool SEX::Client::net_ok()
 {
     return this->netstatus == SEXI::NET_OK;
+}
+
+void SEX::Client::scan(bool activate)
+{
+    this->scan_activate.valid = true;
+    this->scan_activate.value = activate;
 }
 
 SEX::Sink *SEX::Client::new_sink()
@@ -800,9 +810,7 @@ void SEXI::client_send_values(Client *client)
             Feature *feat = out->feature;
             Device *dev = feat->device;
 
-            json_t *bundle;
-            json_t *msg;
-            json_t *dict;
+            json_t *bundle, *msg, *dict;
             json_t *cmd;
             json_t *vib;
             int32_t value;
@@ -837,6 +845,35 @@ void SEXI::client_send_values(Client *client)
     }
 }
 
+void SEXI::client_send_scan_request(Client *client)
+{
+    json_t *bundle, *msg, *dict;
+    const char *msgtype;
+    uint32_t id;
+
+    if (!client->scan_activate.valid)
+        return;
+
+    id = next_msgid(&client->msgidcounter);
+    msgtype = client->scan_activate.value ? "StartScanning" : "StopScanning";
+    dict = json_object();
+    msg = json_object();
+    json_object_set_new(msg, msgtype, dict);
+    bundle = json_array();
+    json_array_append_new(bundle, msg);
+    json_object_set_new(dict, "Id", json_integer(id));
+
+    client_websocket_send(client, bundle);
+
+    if (client->netstatus != NET_FAIL)
+    {
+        client->scan_activate.valid = false;
+        client->scan_ack_wait_id = id;
+    }
+
+    json_decref(bundle);
+}
+
 void SEXI::client_ack_message_id(Client *client, uint32_t ack_id)
 {
     size_t i;
@@ -848,6 +885,12 @@ void SEXI::client_ack_message_id(Client *client, uint32_t ack_id)
     {
         assert(false);
         return;
+    }
+
+    if (client->scan_ack_wait_id == ack_id)
+    {
+        client->scan_ack_wait_id = 0;
+        goto ack_done;
     }
 
     for (i = 0; i < client->num_sinks; ++i)
@@ -862,8 +905,14 @@ void SEXI::client_ack_message_id(Client *client, uint32_t ack_id)
         }
 
         if (sink->ack_id == ack_id)
+        {
             sink->status &= ~VALUE_ACK_WAIT;
+            goto ack_done;
+        }
     }
+
+ack_done:
+    /* */;
 }
 
 void SEXI::client_connection_fail(Client *client)
