@@ -457,7 +457,7 @@ void DGS::Application::on_frame()
                "##diamond-plot",
                ic.full, ic.speed, ic.punch, ic.stim,
                "Fullness", "Speed", "Punch", "Stim",
-               150.0);
+               145.0);
            ImGui::Unindent();
 
            ImGui::TableNextColumn();
@@ -483,7 +483,7 @@ void DGS::Application::on_frame()
                percent = 100 * this->strength;
                oldx = ImGui::GetCursorPosX();
                ImGui::SetCursorPosX(oldx + 0.5 * (max_width - slider_width));
-               ImGui::VSliderFloat("##strength", {slider_width, 150}, &percent, 10, 200, "");
+               ImGui::VSliderFloat("##strength", {slider_width, 145}, &percent, 10, 200, "");
                ImGui::SetCursorPosX(oldx);
                if (ImGui::IsItemActive() || ImGui::IsItemHovered())
                {
