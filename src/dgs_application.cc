@@ -15,8 +15,8 @@
 #include <SDL3/SDL_main.h>
 #include <jansson.h>
 
-#define DGS_WINDOW_WIDTH 1000
-#define DGS_WINDOW_HEIGHT 600
+#define DGS_WINDOW_WIDTH 900
+#define DGS_WINDOW_HEIGHT 635
 #define DGS_FRAME_COUNT 3
 #define DGS_FRAME_RATE 60
 #define DGS_CALLBACK_RATE 100

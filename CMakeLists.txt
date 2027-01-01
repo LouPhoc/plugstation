@@ -50,6 +50,8 @@ target_sources(imgui PRIVATE
   "3p/imgui/backends/imgui_impl_sdlrenderer3.cpp")
 target_compile_definitions(imgui PUBLIC
   "IMGUI_DEFINE_MATH_OPERATORS")
+target_compile_definitions(imgui PRIVATE
+  "IMGUI_DISABLE_DEFAULT_FONT")
 target_include_directories(imgui PUBLIC
   "3p/imgui"
   "3p/imgui/backends")

@@ -4,6 +4,7 @@
 #include <imgui_impl_sdlrenderer3.h>
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_render.h>
+#include "../res/font/Inter.inc"
 
 #define IMGUI_CONTEXT_KEY "dear.imgui.context"
 
@@ -36,6 +37,9 @@ SDL_Window *DGS::create_imgui_window(
     style = &ImGui::GetStyle();
     style->ScaleAllSizes(scale);
     style->FontScaleDpi = scale;
+
+   io->Fonts->AddFontFromMemoryCompressedTTF(
+       Inter_compressed_data, Inter_compressed_size, 16.0);
 
     if (!SDL_SetPointerProperty(
             SDL_GetWindowProperties(window), IMGUI_CONTEXT_KEY, context) ||
