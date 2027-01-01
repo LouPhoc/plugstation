@@ -462,17 +462,43 @@ void DGS::Application::on_frame()
 
            ImGui::TableNextColumn();
            ImGui::Indent();
-           ImGui::Text("Harder");
-           percent = 100 * this->strength;
-           ImGui::VSliderFloat("##strength", {35, 140}, &percent, 10, 200, "");
-           if (ImGui::IsItemActive() || ImGui::IsItemHovered())
            {
-               ImGui::BeginTooltip();
-               ImGui::Text("%.0f%%", percent);
-               ImGui::EndTooltip();
+               const char *top_label = "Harder";
+               const char *bottom_label = "Softer";
+               float top_label_width;
+               float bottom_label_width;
+               float slider_width = 25;
+               float max_width;
+               float oldx;
+
+               top_label_width = ImGui::CalcTextSize("Harder").x;
+               bottom_label_width = ImGui::CalcTextSize("Softer").x;
+               max_width = DGS::max(slider_width, DGS::max(top_label_width, bottom_label_width));
+
+               oldx = ImGui::GetCursorPosX();
+               ImGui::SetCursorPosX(oldx + 0.5 * (max_width - top_label_width));
+               ImGui::TextUnformatted(top_label);
+               ImGui::SetCursorPosX(oldx);
+
+               percent = 100 * this->strength;
+               oldx = ImGui::GetCursorPosX();
+               ImGui::SetCursorPosX(oldx + 0.5 * (max_width - slider_width));
+               ImGui::VSliderFloat("##strength", {slider_width, 150}, &percent, 10, 200, "");
+               ImGui::SetCursorPosX(oldx);
+               if (ImGui::IsItemActive() || ImGui::IsItemHovered())
+               {
+                   ImGui::BeginTooltip();
+                   ImGui::Text("%.0f%%", percent);
+                   ImGui::EndTooltip();
+               }
+               this->strength = percent / 100;
+
+               oldx = ImGui::GetCursorPosX();
+               ImGui::SetCursorPosX(oldx + 0.5 * (max_width - bottom_label_width));
+               ImGui::TextUnformatted(bottom_label);
+               ImGui::SetCursorPosX(oldx);
+               ImGui::Dummy({});
            }
-           this->strength = percent / 100;
-           ImGui::Text("Softer");
            ImGui::Unindent();
 
            ImGui::TableNextColumn();
